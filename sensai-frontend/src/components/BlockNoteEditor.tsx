@@ -196,18 +196,18 @@ export default function BlockNoteEditor({
         blockSpecs: enabledBlocks,
     });
 
-    // Strip IDs from initialContent before feeding it to BlockNote
+    // Strip IDs and database-specific metadata from initialContent before feeding it to BlockNote
     // This prevents any duplicate ID conflicts or external ID issues and guarantees fresh parse.
     const safeContent = useMemo(() => {
         if (!initialContent || initialContent.length === 0) return undefined;
         
-        const stripIds = (blocks: any[]): any[] =>
-            blocks.map(({ id: _id, children, ...rest }) => ({
+        const stripExcessProps = (blocks: any[]): any[] =>
+            blocks.map(({ id: _id, position: _position, children, ...rest }) => ({
                 ...rest,
-                ...(children ? { children: stripIds(children) } : {}),
+                ...(children ? { children: stripExcessProps(children) } : {}),
             }));
             
-        return stripIds(initialContent);
+        return stripExcessProps(initialContent);
     }, [initialContent]);
 
     // Creates a new editor instance with the custom schema
