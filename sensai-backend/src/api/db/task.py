@@ -1127,11 +1127,6 @@ async def create_assignment(
     scheduled_publish_at: Optional[datetime] = None,
     status: TaskStatus = TaskStatus.PUBLISHED,
 ) -> Dict:
-    # Check if assignment already exists
-    existing_assignment = await get_assignment(task_id)
-    if existing_assignment:
-        return None  # Assignment already exists, should use update instead
-    
     return await upsert_assignment(
         task_id=task_id,
         title=title,
@@ -1148,11 +1143,6 @@ async def update_assignment(
     scheduled_publish_at: Optional[datetime] = None,
     status: TaskStatus = TaskStatus.PUBLISHED,
 ) -> Dict:
-    # Check if assignment exists
-    existing_assignment = await get_assignment(task_id)
-    if not existing_assignment:
-        return None  # Assignment doesn't exist, should use create instead
-    
     return await upsert_assignment(
         task_id=task_id,
         title=title,

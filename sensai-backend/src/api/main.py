@@ -26,7 +26,9 @@ from api.routes import (
     ai,
     scorecard,
     integration,
+    assessment,
 )
+from api.routes import ai_generation
 
 # from api.routes.ai import (
 #     resume_pending_task_generation_jobs,
@@ -134,6 +136,8 @@ app.include_router(code.router, prefix="/code", tags=["code"])
 app.include_router(hva.router, prefix="/hva", tags=["hva"])
 app.include_router(websocket_router, prefix="/ws", tags=["websockets"])
 app.include_router(integration.router, prefix="/integrations", tags=["integrations"])
+app.include_router(ai_generation.router, prefix="/ai-generation", tags=["ai-generation"])
+app.include_router(assessment.router, prefix="/assessment", tags=["assessment"])
 
 
 @app.exception_handler(Exception)

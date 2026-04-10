@@ -6,6 +6,7 @@ from api.models import UserLoginData
 from google.oauth2 import id_token
 from google.auth.transport import requests
 from api.settings import settings
+from api.utils.logging import logger
 import os
 
 router = APIRouter()
@@ -14,26 +15,23 @@ router = APIRouter()
 @router.post("/login")
 async def login_or_signup_user(user_data: UserLoginData) -> Dict:
     # Verify the Google ID token
-    try:
-        # Get Google Client ID from environment variable
-        if not settings.google_client_id:
-            raise HTTPException(
-                status_code=500, detail="Google Client ID not configured"
-            )
+    if not settings.google_client_id:
+        raise HTTPException(status_code=500, detail="Google Client ID not configured")
 
-        # Verify the token with Google
+    try:
         id_info = id_token.verify_oauth2_token(
             user_data.id_token, requests.Request(), settings.google_client_id
         )
 
-        # Check that the email in the token matches the provided email
         if id_info["email"] != user_data.email:
             raise HTTPException(
                 status_code=401, detail="Email in token doesn't match provided email"
             )
 
-    except ValueError as e:
-        # Invalid token
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Token verification failed: {type(e).__name__}: {str(e)}")
         raise HTTPException(
             status_code=401, detail=f"Invalid authentication token: {str(e)}"
         )

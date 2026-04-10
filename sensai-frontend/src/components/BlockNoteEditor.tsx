@@ -4,7 +4,7 @@ import "@blocknote/core/fonts/inter.css";
 import { useCreateBlockNote } from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/mantine";
 import "@blocknote/mantine/style.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { BlockNoteSchema, defaultBlockSpecs } from "@blocknote/core";
 import { en } from "@blocknote/core/locales";
 import Toast from "./Toast";
@@ -166,6 +166,7 @@ export default function BlockNoteEditor({
     const isUpdatingContent = useRef(false);
     const lastContent = useRef<any[]>([]);
     const editorRef = useRef<any>(null);
+    const lastEmittedContentRef = useRef<any[] | null>(null);
 
     // Replace the boolean showToast with a toast object
     const [toast, setToast] = useState({
@@ -195,9 +196,23 @@ export default function BlockNoteEditor({
         blockSpecs: enabledBlocks,
     });
 
+    // Strip IDs from initialContent before feeding it to BlockNote
+    // This prevents any duplicate ID conflicts or external ID issues and guarantees fresh parse.
+    const safeContent = useMemo(() => {
+        if (!initialContent || initialContent.length === 0) return undefined;
+        
+        const stripIds = (blocks: any[]): any[] =>
+            blocks.map(({ id: _id, children, ...rest }) => ({
+                ...rest,
+                ...(children ? { children: stripIds(children) } : {}),
+            }));
+            
+        return stripIds(initialContent);
+    }, [initialContent]);
+
     // Creates a new editor instance with the custom schema
     const editor = useCreateBlockNote({
-        initialContent: initialContent.length > 0 ? initialContent : undefined,
+        initialContent: safeContent,
         uploadFile,
         resolveFileUrl,
         schema, // Use our custom schema with limited blocks
@@ -286,29 +301,7 @@ export default function BlockNoteEditor({
         }
     }, [editor, onEditorReady]);
 
-    // Update editor content when initialContent changes
-    useEffect(() => {
-        if (editor && initialContent && initialContent.length > 0) {
-            // Set flag to prevent triggering onChange during programmatic update
-            isUpdatingContent.current = true;
 
-            try {
-                // Only replace blocks if the content has actually changed
-                const currentContentStr = JSON.stringify(editor.document);
-                const newContentStr = JSON.stringify(initialContent);
-
-                if (currentContentStr !== newContentStr) {
-                    editor.replaceBlocks(editor.document, initialContent);
-                    lastContent.current = initialContent;
-                }
-            } catch (error) {
-                console.error("Error updating editor content:", error);
-            } finally {
-                // Reset flag after update
-                isUpdatingContent.current = false;
-            }
-        }
-    }, [editor, initialContent]);
 
     // Handle content changes with debouncing to avoid rapid state updates
     useEffect(() => {
@@ -318,6 +311,7 @@ export default function BlockNoteEditor({
                 if (isUpdatingContent.current) return;
 
                 const currentContent = editor.document;
+                lastEmittedContentRef.current = currentContent;
                 onChange(currentContent);
             };
 

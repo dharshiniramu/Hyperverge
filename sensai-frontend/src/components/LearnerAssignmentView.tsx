@@ -517,7 +517,7 @@ export default function LearnerAssignmentView({
                     presigned_url = presignedData.presigned_url;
                     file_uuid = presignedData.file_uuid;
                 } catch {
-                    console.error("Error getting presigned URL");
+                    console.info("Could not get presigned S3 URL, falling back to local upload pipeline.");
                 }
 
                 // Convert base64 data to a Blob
@@ -747,7 +747,7 @@ export default function LearnerAssignmentView({
                             // After processing all chunks (stream is complete)
                             // If we never received any usable feedback from the AI, treat this as an error case.
                             const hasValidFeedback =
-                                !!assignmentResponse.feedback &&
+                                typeof assignmentResponse.feedback === 'string' &&
                                 assignmentResponse.feedback.trim() !== "";
 
                             if (!hasValidFeedback) {
@@ -797,12 +797,13 @@ export default function LearnerAssignmentView({
                             }
                         } catch (error) {
                             const err = error as Error;
-                            console.error('assignment stream: processing error', { message: err?.message, stack: err?.stack });
+                            console.error('assignment stream: processing error', error, { message: err?.message, stack: err?.stack });
                             // Only reset the preparing report state when an error occurs
                             // and we need to allow the user to try again
                             if (showPreparingReport) {
                                 setTimeout(() => setShowPreparingReport(false), 0);
                             }
+                            throw error;
                         }
                     };
 

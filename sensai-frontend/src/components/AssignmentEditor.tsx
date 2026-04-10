@@ -5,11 +5,12 @@ import BlockNoteEditor from "./BlockNoteEditor";
 import Dropdown, { DropdownOption } from "./Dropdown";
 import { answerTypeOptions, copyPasteControlOptions } from "./dropdownOptions";
 import NotionIntegration from "./NotionIntegration";
+import AIGenerationModal from "./AIGenerationModal";
 import KnowledgeBaseEditor from "./KnowledgeBaseEditor";
 import LearnerAssignmentView from "./LearnerAssignmentView";
 import ScorecardManager, { ScorecardManagerHandle } from "./ScorecardManager";
 import EvaluationCriteriaEditor from "./EvaluationCriteriaEditor";
-import { BookOpen, ClipboardCheck, HelpCircle } from "lucide-react";
+import { BookOpen, ClipboardCheck, HelpCircle, Sparkles } from "lucide-react";
 import { BlockList, RenderConfig } from "@udus/notion-renderer/components";
 import { hasBlocksContent } from "@/lib/utils/blockUtils";
 import { handleIntegrationPageSelection, handleIntegrationPageRemoval } from "@/lib/utils/integrationUtils";
@@ -68,6 +69,7 @@ const AssignmentEditor = forwardRef<AssignmentEditorHandle, AssignmentEditorProp
 
     // Problem statement
     const [problemBlocks, setProblemBlocks] = useState<any[]>([]);
+    const [editorKey, setEditorKey] = useState<number>(0);
     // Resources
     const [knowledgeBaseBlocks, setKnowledgeBaseBlocks] = useState<any[]>([]);
     // Linked material IDs for knowledge base
@@ -100,6 +102,9 @@ const AssignmentEditor = forwardRef<AssignmentEditorHandle, AssignmentEditorProp
     const [integrationBlocks, setIntegrationBlocks] = useState<any[]>([]);
     const [isLoadingIntegration, setIsLoadingIntegration] = useState(false);
     const [integrationError, setIntegrationError] = useState<string | null>(null);
+
+    // AI generation modal
+    const [showAIModal, setShowAIModal] = useState(false);
 
     // Dirty tracking
     const [dirty, setDirty] = useState(false);
@@ -140,6 +145,7 @@ const AssignmentEditor = forwardRef<AssignmentEditorHandle, AssignmentEditorProp
                     // Load problem blocks
                     if (assignment.blocks && Array.isArray(assignment.blocks)) {
                         setProblemBlocks(assignment.blocks);
+                        setEditorKey(prev => prev + 1);
                     }
 
                     // Load knowledge base data from context
@@ -249,6 +255,7 @@ const AssignmentEditor = forwardRef<AssignmentEditorHandle, AssignmentEditorProp
                 'notion',
                 (content) => {
                     setProblemBlocks(content);
+                    setEditorKey(prev => prev + 1);
                     setDirty(true);
                 },
                 setIntegrationBlocks,
@@ -269,6 +276,7 @@ const AssignmentEditor = forwardRef<AssignmentEditorHandle, AssignmentEditorProp
         handleIntegrationPageRemoval(
             (content) => {
                 setProblemBlocks(content);
+                setEditorKey(prev => prev + 1);
                 setDirty(true);
             },
             setIntegrationBlocks
@@ -551,6 +559,16 @@ const AssignmentEditor = forwardRef<AssignmentEditorHandle, AssignmentEditorProp
                 isLoading={false}
             />
 
+            <AIGenerationModal
+                open={showAIModal}
+                onClose={() => setShowAIModal(false)}
+                onGenerate={(blocks) => {
+                    handleProblemContentChange(blocks);
+                    setEditorKey(prev => prev + 1);
+                    setActiveTab('problem');
+                }}
+            />
+
             {isPreviewMode ? (
                 <div className="w-full h-full ">
                     <LearnerAssignmentView
@@ -641,6 +659,15 @@ const AssignmentEditor = forwardRef<AssignmentEditorHandle, AssignmentEditorProp
                                 {/* Integration */}
                                 {!readOnly && !isLoadingAssignment && (
                                     <div className="py-2 bg-white dark:bg-transparent">
+                                        <div className="flex items-center justify-between px-4 pb-1">
+                                            <button
+                                                onClick={() => setShowAIModal(true)}
+                                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-black text-white dark:bg-white dark:text-black rounded-full hover:opacity-80 cursor-pointer transition-opacity"
+                                            >
+                                                <Sparkles size={13} />
+                                                Generate with AI
+                                            </button>
+                                        </div>
                                         <NotionIntegration
                                             onPageSelect={handleIntegrationPageSelect}
                                             onPageRemove={handleIntegrationPageRemove}
@@ -685,6 +712,7 @@ const AssignmentEditor = forwardRef<AssignmentEditorHandle, AssignmentEditorProp
                                         </div>
                                     ) : (
                                         <BlockNoteEditor
+                                            key={`problem-editor-${editorKey}`}
                                             initialContent={initialContent}
                                             onChange={handleProblemContentChange}
                                             readOnly={readOnly}

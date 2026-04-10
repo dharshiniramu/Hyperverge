@@ -6,9 +6,10 @@ from functools import lru_cache
 from api.config import UPLOAD_FOLDER_NAME
 
 root_dir = os.path.dirname(os.path.abspath(__file__))
-env_path = join(root_dir, ".env.aws")
+project_root = os.path.dirname(os.path.dirname(root_dir))
+env_path = join(project_root, ".env.aws")
 
-env_file_path = join(root_dir, ".env")
+env_file_path = join(project_root, ".env")
 if os.path.exists(env_file_path):
     load_dotenv(env_file_path)
 
@@ -37,7 +38,7 @@ class Settings(BaseSettings):
     slack_course_created_webhook_url: str | None = None
     slack_usage_stats_webhook_url: str | None = None
     slack_alert_webhook_url: str | None = None
-    model_config = SettingsConfigDict(env_file=join(root_dir, ".env"), extra="ignore")
+    model_config = SettingsConfigDict(env_file=join(project_root, ".env"), extra="ignore")
 
 
 @lru_cache
