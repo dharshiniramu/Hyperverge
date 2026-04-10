@@ -13,6 +13,7 @@ import CreateCohortDialog from "@/components/CreateCohortDialog";
 import CreateCourseDialog from '@/components/CreateCourseDialog';
 import Toast from "@/components/Toast";
 import ConfirmationDialog from "@/components/ConfirmationDialog";
+import InterviewAssessmentPanel from "@/features/interview-assessment/components/InterviewAssessmentPanel";
 import { Cohort, TeamMember, Course } from "@/types";
 import { useThemePreference } from "@/lib/hooks/useThemePreference";
 
@@ -604,13 +605,14 @@ export default function ClientSchoolAdminView({ id }: { id: string }) {
                                 <div>
                                     {school.courses.length > 0 ? (
                                         <>
-                                            <div className="flex justify-start items-center mb-6">
+                                            <div className="flex justify-start items-center mb-6 gap-3">
                                                 <button
                                                     onClick={() => setIsCreateCourseDialogOpen(true)}
                                                     className="px-6 py-3 text-sm font-medium rounded-full hover:opacity-90 transition-opacity inline-block cursor-pointer bg-purple-600 dark:bg-white text-white dark:text-black"
                                                 >
                                                     Create course
                                                 </button>
+                                                <InterviewAssessmentPanel className="mt-0" />
                                             </div>
 
                                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -631,12 +633,15 @@ export default function ClientSchoolAdminView({ id }: { id: string }) {
                                         <div className="flex flex-col items-center justify-center py-20">
                                             <h2 className="text-4xl font-light mb-4">What if your next big idea became a course?</h2>
                                             <p className="text-gray-600 dark:text-gray-400 mb-8">It might be easier than you think</p>
-                                            <button
-                                                onClick={() => setIsCreateCourseDialogOpen(true)}
-                                                className="px-6 py-3 text-sm font-medium rounded-full hover:opacity-90 transition-opacity inline-block cursor-pointer bg-purple-600 dark:bg-white text-white dark:text-black"
-                                            >
-                                                Create course
-                                            </button>
+                                            <div className="flex items-center gap-3">
+                                                <button
+                                                    onClick={() => setIsCreateCourseDialogOpen(true)}
+                                                    className="px-6 py-3 text-sm font-medium rounded-full hover:opacity-90 transition-opacity inline-block cursor-pointer bg-purple-600 dark:bg-white text-white dark:text-black"
+                                                >
+                                                    Create course
+                                                </button>
+                                                <InterviewAssessmentPanel className="mt-0" />
+                                            </div>
                                         </div>
                                     )}
                                 </div>
