@@ -242,58 +242,6 @@ export default function BlockNoteEditor({
         }
     };
 
-    // Update the effect that checks for YouTube links
-    useEffect(() => {
-        if (editor && allowMedia) {
-            const handleVideoBlockChange = () => {
-                // Skip checking during programmatic updates
-                if (isUpdatingContent.current) return;
-
-                // Get all video blocks
-                const blocks = editor.document;
-
-                blocks.forEach(block => {
-                    // Check if this is a video block
-                    // @ts-ignore - TypeScript doesn't recognize custom block types
-                    if (block.type === "video") {
-                        // Check if the URL is a YouTube link
-                        // @ts-ignore - TypeScript doesn't recognize props on custom block types
-                        const videoUrl = block.props?.url || "";
-                        if (videoUrl && isYouTubeLink(videoUrl)) {
-                            // Show toast with customized properties
-                            setToast({
-                                show: true,
-                                title: "Cannot embed YouTube videos yet",
-                                description: "Please use video file URLs (e.g. link to a mp4 file) instead",
-                                emoji: "🚫"
-                            });
-
-                            // Clear any existing timeout
-                            if (toastTimeoutRef.current) {
-                                clearTimeout(toastTimeoutRef.current);
-                            }
-
-                            // Set a new timeout to auto-hide the toast after 5 seconds
-                            toastTimeoutRef.current = setTimeout(() => {
-                                setToast(prev => ({ ...prev, show: false }));
-                            }, 5000);
-                        }
-                    }
-                });
-            };
-
-            // Listen for content changes to detect YouTube links
-            editor.onEditorContentChange(handleVideoBlockChange);
-
-            // Cleanup function to clear timeout when component unmounts
-            return () => {
-                if (toastTimeoutRef.current) {
-                    clearTimeout(toastTimeoutRef.current);
-                }
-            };
-        }
-    }, [editor, allowMedia]);
-
     // Provide the editor instance to the parent component if onEditorReady is provided
     useEffect(() => {
         if (onEditorReady && editor) {
@@ -301,24 +249,14 @@ export default function BlockNoteEditor({
         }
     }, [editor, onEditorReady]);
 
-
-
-    // Handle content changes with debouncing to avoid rapid state updates
+    // Cleanup toast timeout when component unmounts
     useEffect(() => {
-        if (onChange && editor) {
-            const handleChange = () => {
-                // Prevent handling changes if we're currently updating content
-                if (isUpdatingContent.current) return;
-
-                const currentContent = editor.document;
-                lastEmittedContentRef.current = currentContent;
-                onChange(currentContent);
-            };
-
-            // Add change listener
-            editor.onEditorContentChange(handleChange);
-        }
-    }, [editor, onChange]);
+        return () => {
+            if (toastTimeoutRef.current) {
+                clearTimeout(toastTimeoutRef.current);
+            }
+        };
+    }, []);
 
     // Add a method to focus the editor
     useEffect(() => {
@@ -429,6 +367,42 @@ export default function BlockNoteEditor({
                 theme={isDarkMode ? "dark" : "light"}
                 className={isDarkMode ? "dark-editor" : ""}
                 editable={!readOnly}
+                onChange={() => {
+                    if (isUpdatingContent.current) return;
+                    
+                    const currentContent = editor.document;
+                    
+                    // Emit content change
+                    if (onChange && lastEmittedContentRef.current !== currentContent) {
+                        lastEmittedContentRef.current = currentContent;
+                        onChange(currentContent);
+                    }
+                    
+                    // Handle video block youtube warning
+                    if (allowMedia) {
+                        currentContent.forEach((block: any) => {
+                            if (block.type === "video") {
+                                const videoUrl = block.props?.url || "";
+                                if (videoUrl && isYouTubeLink(videoUrl)) {
+                                    setToast({
+                                        show: true,
+                                        title: "Cannot embed YouTube videos yet",
+                                        description: "Please use video file URLs (e.g. link to a mp4 file) instead",
+                                        emoji: "🚫"
+                                    });
+
+                                    if (toastTimeoutRef.current) {
+                                        clearTimeout(toastTimeoutRef.current);
+                                    }
+
+                                    toastTimeoutRef.current = setTimeout(() => {
+                                        setToast(prev => ({ ...prev, show: false }));
+                                    }, 5000);
+                                }
+                            }
+                        });
+                    }
+                }}
             />
 
             {/* Update Toast component to use the toast object */}

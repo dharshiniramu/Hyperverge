@@ -340,13 +340,12 @@ const LearningMaterialEditor = forwardRef<LearningMaterialEditorHandle, Learning
                 // Update the editor instance if available
                 if (editorRef.current && editorRef.current.replaceBlocks) {
                     try {
-                        editorRef.current.replaceBlocks(editorRef.current.document, content);
+                        const existingIds = (editorRef.current.document ?? []).map((b: any) => b.id);
+                        if (existingIds.length > 0) {
+                            editorRef.current.replaceBlocks(existingIds, content);
+                        }
                     } catch (error) {
                         console.error('Error replacing blocks:', error);
-                        // Fallback: try to set content directly
-                        if (editorRef.current.setContent) {
-                            editorRef.current.setContent(content);
-                        }
                     }
                 }
 
@@ -359,7 +358,7 @@ const LearningMaterialEditor = forwardRef<LearningMaterialEditorHandle, Learning
         );
     };
 
-    // Handle saving changes when in edit mode
+        // Handle saving changes when in edit mode
     const handleSave = async () => {
         if (!taskId) {
             console.error("Cannot save: taskId is not provided");
@@ -367,22 +366,14 @@ const LearningMaterialEditor = forwardRef<LearningMaterialEditorHandle, Learning
         }
 
         try {
-            // Get the current title from the dialog - it may have been edited
             const dialogTitleElement = document.querySelector('.dialog-content-editor')?.parentElement?.querySelector('h2');
             const currentTitle = dialogTitleElement?.textContent || taskData?.title || "";
-
-            // Use the current editor content
             const currentContent = editorContent.length > 0 ? editorContent : (taskData?.blocks || []);
-
-            // Use the scheduledPublishAt prop instead of taskData.scheduled_publish_at
             const currentScheduledPublishAt = scheduledPublishAt !== undefined ? scheduledPublishAt : (taskData?.scheduled_publish_at || null);
 
-            // Make POST request to update the learning material content, keeping the same status
             const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/tasks/${taskId}/learning_material`, {
                 method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     title: currentTitle,
                     blocks: currentContent,
@@ -395,27 +386,17 @@ const LearningMaterialEditor = forwardRef<LearningMaterialEditorHandle, Learning
                 throw new Error(`Failed to save learning material: ${response.status}`);
             }
 
-            // Get the updated task data from the response
             const updatedTaskData = await response.json();
-
-            // Create updated data with the current title
-            const updatedData = {
-                ...updatedTaskData,
-                title: currentTitle // Use the current title from the dialog
-            };
-
-            // Update our local state with the data from the API
+            const updatedData = { ...updatedTaskData, title: currentTitle };
             setTaskData(updatedData);
 
-            // Call the onSaveSuccess callback if provided
             if (onSaveSuccess) {
-                // Use setTimeout to break the current render cycle
-                setTimeout(() => {
-                    onSaveSuccess(updatedData);
-                }, 0);
+                setTimeout(() => { onSaveSuccess(updatedData); }, 0);
             }
         } catch (error) {
             console.error("Error saving learning material:", error);
+            // Surface the error so the user knows the save failed
+            alert(`Save failed: ${error instanceof Error ? error.message : "Unknown error"}`);
         }
     };
 
