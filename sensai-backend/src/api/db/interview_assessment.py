@@ -1,6 +1,5 @@
 import json
 from typing import List
-
 from api.config import interview_assessment_history_table_name
 from api.models import CreateInterviewAssessmentRequest, InterviewAssessment
 from api.utils.db import get_new_db_connection
