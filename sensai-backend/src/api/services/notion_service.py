@@ -11,6 +11,19 @@ class NotionService:
             logger.warning("NOTION_API_KEY is not configured.")
         self.client = AsyncClient(auth=self.api_key) if self.api_key else None
 
+    def get_child_pages(self, blocks: list) -> list[str]:
+        """
+        Scans a flat list of blocks and returns the IDs of any child_page blocks.
+        Note: get_page_blocks already recurses into has_children blocks for content,
+        but child_page blocks are separate Notion pages — they are NOT fetched by
+        get_page_blocks and must be followed explicitly.
+        """
+        child_page_ids = []
+        for block in blocks:
+            if block.get("type") == "child_page":
+                child_page_ids.append(block["id"])
+        return child_page_ids
+
     async def get_page_blocks(self, page_id: str) -> list:
         """
         Recursively fetches all blocks from a Notion page.

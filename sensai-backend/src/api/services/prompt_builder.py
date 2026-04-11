@@ -18,8 +18,8 @@ Requirements:
 - Skills to cover: {skills_str}
 - Difficulty level: {data.difficulty}
 - Question type distribution: {types_str}
-- For MCQ questions, provide exactly 4 answer options.
-- For subjective questions, leave options as null.
+- For MCQ questions, provide exactly 4 answer options and set "answer" to the correct option text.
+- For subjective questions, leave options as null and set "answer" to a concise model answer.
 - Each question must specify which skill it tests.{context_section}
 
 Return ONLY a valid JSON object matching this exact schema:
@@ -30,7 +30,8 @@ Return ONLY a valid JSON object matching this exact schema:
       "type": "mcq" | "subjective",
       "skill": "<skill name>",
       "difficulty": "<difficulty>",
-      "options": ["A", "B", "C", "D"] | null
+      "options": ["A", "B", "C", "D"] | null,
+      "answer": "<correct option text or model answer>"
     }}
   ]
 }}"""

@@ -28,6 +28,100 @@ class AssessmentPipeline:
     def __init__(self, notion_token: str = None):
         self.notion_service = NotionService(access_token=notion_token)
 
+    async def _extract_raw(self, page_id: str) -> tuple[str, list[str]]:
+        """
+        Fetches blocks for a single page and returns:
+          - raw extracted text
+          - list of media URLs found on that page
+        Returns ("", []) on empty pages instead of raising.
+        """
+        blocks = await self.notion_service.get_page_blocks(page_id)
+        if not blocks:
+            return "", []
+        raw_text = PreprocessingService.extract_text_from_blocks(blocks)
+        media_urls = MediaService.extract_media_urls(blocks)
+        child_page_ids = self.notion_service.get_child_pages(blocks)
+        return raw_text, media_urls, child_page_ids
+
+    async def extract_context_recursive(
+        self, page_id: str, visited: set = None
+    ) -> str:
+        """
+        Recursively extracts content from a Notion page and all its child pages.
+        Uses a visited set to prevent infinite loops.
+        Merges text + transcriptions from every page, then cleans and chunks.
+        """
+        if visited is None:
+            visited = set()
+
+        if page_id in visited:
+            return ""
+        visited.add(page_id)
+
+        logger.info(f"[recursive] Extracting page_id: {page_id}")
+
+        all_raw_texts: list[str] = []
+        all_media_urls: list[str] = []
+
+        # --- current page ---
+        try:
+            raw_text, media_urls, child_page_ids = await self._extract_raw(page_id)
+        except HTTPException:
+            logger.warning(f"[recursive] Skipping page {page_id} — could not fetch blocks.")
+            return ""
+
+        if raw_text:
+            all_raw_texts.append(raw_text)
+        all_media_urls.extend(media_urls)
+
+        # --- child pages (recursive) ---
+        for child_id in child_page_ids:
+            if child_id in visited:
+                continue
+            visited.add(child_id)
+            logger.info(f"[recursive] Following child page: {child_id}")
+            try:
+                child_raw, child_media, grandchild_ids = await self._extract_raw(child_id)
+            except HTTPException:
+                logger.warning(f"[recursive] Skipping child page {child_id}.")
+                continue
+
+            if child_raw:
+                all_raw_texts.append(child_raw)
+            all_media_urls.extend(child_media)
+
+            # recurse deeper
+            for grandchild_id in grandchild_ids:
+                child_context = await self.extract_context_recursive(grandchild_id, visited)
+                if child_context:
+                    all_raw_texts.append(child_context)
+
+        # --- media transcription (all pages combined) ---
+        transcribed_texts: list[str] = []
+        if all_media_urls:
+            logger.info(f"[recursive] Transcribing {len(all_media_urls)} media items across all pages.")
+            local_paths = await asyncio.gather(
+                *[MediaService.download_media(url) for url in all_media_urls],
+                return_exceptions=True,
+            )
+            transcription_tasks = [
+                TranscriptionService.transcribe_audio(path)
+                for path in local_paths
+                if isinstance(path, str) and path
+            ]
+            if transcription_tasks:
+                results = await asyncio.gather(*transcription_tasks, return_exceptions=True)
+                transcribed_texts = [r for r in results if isinstance(r, str) and r]
+
+        combined = "\n\n".join(filter(None, all_raw_texts + transcribed_texts))
+        cleaned = PreprocessingService.clean_text(combined)
+
+        if not cleaned:
+            return ""
+
+        chunks = ChunkingService.chunk_text(cleaned, max_chars=1200)
+        return "\n".join(chunks)
+
     async def extract_context(self, page_id: str) -> str:
         """
         Extracts textual and transcribed media content straight from a Notion page.
@@ -84,7 +178,10 @@ class AssessmentPipeline:
         """
         logger.info(f"Initiating AssessmentPipeline for Notion page_id: {page_id}")
         
-        final_context = await self.extract_context(page_id)
+        final_context = await self.extract_context_recursive(page_id)
+
+        if not final_context:
+            raise HTTPException(status_code=400, detail="No content extracted from the provided page(s).")
 
         # 8. Trigger DCI (Direct Context Injection) utilizing unified standard LLM wrapper
         logger.info("Content prepared. Interfacing precisely with integrated AsyncOpenAI reasoning mapping.")

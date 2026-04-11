@@ -152,7 +152,7 @@ def convert_assignment_to_task_dict(assignment: Dict) -> Dict:
         "blocks": assignment["blocks"] if assignment else [],
         "context": assignment["context"] if assignment else None,
         "evaluation_criteria": assignment["evaluation_criteria"] if assignment else None,
-        "input_type": assignment["input_type"] if assignment else None,
+        "input_type": assignment["input_type"] if assignment and assignment.get("input_type") else "text",
         "response_type": assignment["response_type"] if assignment else None,
         "max_attempts": assignment["max_attempts"] if assignment else None,
         "settings": assignment["settings"] if assignment else None,
@@ -1106,7 +1106,7 @@ async def upsert_assignment(
             (
                 task_id,
                 json.dumps(assignment["blocks"]),
-                str(assignment["input_type"]) if assignment.get("input_type") else None,
+                str(assignment["input_type"]) if assignment.get("input_type") else "text",
                 str(assignment["response_type"]) if assignment.get("response_type") else None,
                 json.dumps(assignment["context"]) if assignment.get("context") else None,
                 json.dumps(assignment["evaluation_criteria"]) if assignment.get("evaluation_criteria") else None,

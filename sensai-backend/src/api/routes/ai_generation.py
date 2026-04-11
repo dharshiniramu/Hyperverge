@@ -13,3 +13,4 @@ async def generate_assignment_route(
         return await generate_assignment(payload)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+

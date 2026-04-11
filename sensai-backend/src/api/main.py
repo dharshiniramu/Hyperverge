@@ -26,11 +26,8 @@ from api.routes import (
     ai,
     scorecard,
     integration,
-<<<<<<< HEAD
     assessment,
-=======
     interview_assessment,
->>>>>>> ba84a2620104c1f8c8484f56e3ada90cf8d9dd60
 )
 from api.routes import ai_generation
 
@@ -140,16 +137,9 @@ app.include_router(code.router, prefix="/code", tags=["code"])
 app.include_router(hva.router, prefix="/hva", tags=["hva"])
 app.include_router(websocket_router, prefix="/ws", tags=["websockets"])
 app.include_router(integration.router, prefix="/integrations", tags=["integrations"])
-<<<<<<< HEAD
 app.include_router(ai_generation.router, prefix="/ai-generation", tags=["ai-generation"])
 app.include_router(assessment.router, prefix="/assessment", tags=["assessment"])
-=======
-app.include_router(
-    interview_assessment.router,
-    prefix="/interview-assessments",
-    tags=["interview-assessments"],
-)
->>>>>>> ba84a2620104c1f8c8484f56e3ada90cf8d9dd60
+app.include_router(interview_assessment.router, prefix="/interview-assessments", tags=["interview-assessments"])
 
 
 @app.exception_handler(Exception)

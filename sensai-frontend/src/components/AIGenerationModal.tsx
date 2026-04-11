@@ -3,7 +3,7 @@
 import { Fragment, useState } from "react";
 import { Dialog, Transition } from "@headlessui/react";
 import { X, Plus, Trash2, Sparkles } from "lucide-react";
-import { convertToBlocks } from "@/utils/assignmentBlockBuilder";
+import { convertToBlocks, countExistingQuestions } from "@/utils/assignmentBlockBuilder";
 import NotionIntegration from "./NotionIntegration";
 import { useIntegration } from "@/context/IntegrationContext";
 
@@ -29,6 +29,7 @@ interface AIGenerationModalProps {
   open: boolean;
   onClose: () => void;
   onGenerate: (blocks: any[]) => void;
+  existingBlocks?: any[];
 }
 
 const DIFFICULTIES = ["easy", "medium", "hard"];
@@ -37,6 +38,7 @@ export default function AIGenerationModal({
   open,
   onClose,
   onGenerate,
+  existingBlocks = [],
 }: AIGenerationModalProps) {
   const { accessToken } = useIntegration();
   const [title, setTitle] = useState("");
@@ -126,7 +128,8 @@ export default function AIGenerationModal({
       }
 
       const data: { questions: Question[] } = await res.json();
-      const blocks = convertToBlocks(data.questions);
+      const startIndex = countExistingQuestions(existingBlocks) + 1;
+      const blocks = convertToBlocks(data.questions, startIndex);
       onGenerate(blocks);
       handleClose();
     } catch (err: any) {

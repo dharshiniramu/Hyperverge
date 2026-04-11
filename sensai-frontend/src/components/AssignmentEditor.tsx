@@ -562,8 +562,9 @@ const AssignmentEditor = forwardRef<AssignmentEditorHandle, AssignmentEditorProp
             <AIGenerationModal
                 open={showAIModal}
                 onClose={() => setShowAIModal(false)}
+                existingBlocks={problemBlocks}
                 onGenerate={(blocks) => {
-                    handleProblemContentChange(blocks);
+                    handleProblemContentChange([...problemBlocks, ...blocks]);
                     setEditorKey(prev => prev + 1);
                     setActiveTab('problem');
                 }}

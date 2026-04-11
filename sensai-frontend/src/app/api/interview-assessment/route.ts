@@ -172,6 +172,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(assessment);
   } catch (err) {
     const message = err instanceof Error ? err.message : FALLBACK_ERROR;
-    return NextResponse.json({ error: message }, { status: 500 });
+    const status = message === "Unauthorized" ? 401 : 500;
+    console.error("[interview-assessment POST]", message);
+    return NextResponse.json({ error: message }, { status });
   }
 }

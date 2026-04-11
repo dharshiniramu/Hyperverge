@@ -24,11 +24,12 @@ class AssignmentGenerationRequest(BaseModel):
 
 
 class Question(BaseModel):
-    question: str
+    question: str 
     type: Literal["mcq", "subjective"]
     skill: str
     difficulty: str
     options: Optional[List[str]] = None
+    answer: Optional[str] = None
 
 
 class AssignmentGenerationResponse(BaseModel):
