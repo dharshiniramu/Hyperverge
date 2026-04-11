@@ -3,6 +3,7 @@ import type {
   InterviewAssessmentResult,
   ScorecardRow,
 } from "@/features/interview-assessment/types";
+import { buildInterviewAssessmentValidation } from "@/features/interview-assessment/server/validation";
 
 type OpenAIChatResponse = {
   choices?: Array<{
@@ -39,15 +40,20 @@ const parseOpenAIJson = (content: string): Record<string, unknown> => {
   }
 };
 
-const ensureTenQuestions = (questions: string[], selectedSkills: string[]): string[] => {
-  const uniqueQuestions = dedupe(questions).slice(0, 10);
+const ensureQuestionCount = (
+  questions: string[],
+  selectedSkills: string[],
+  questionCount: number
+): string[] => {
+  const targetCount = Number.isInteger(questionCount) && questionCount > 0 ? questionCount : 10;
+  const uniqueQuestions = dedupe(questions).slice(0, targetCount);
 
-  if (uniqueQuestions.length >= 10) {
+  if (uniqueQuestions.length >= targetCount) {
     return uniqueQuestions;
   }
 
   const fallbackSkill = selectedSkills[0] || "the selected skills";
-  for (let i = uniqueQuestions.length; i < 10; i += 1) {
+  for (let i = uniqueQuestions.length; i < targetCount; i += 1) {
     uniqueQuestions.push(`How would you apply ${fallbackSkill} in this role?`);
   }
 
@@ -140,7 +146,8 @@ export async function extractSkillsFromJobDescription(jobDescription: string): P
 
 export async function generateInterviewAssessment(
   jobDescription: string,
-  selectedSkills: string[]
+  selectedSkills: string[],
+  questionCount = 10
 ): Promise<InterviewAssessmentResult> {
   const normalizedSkills = dedupe(
     selectedSkills.map((skill) => skill.trim()).filter((skill) => skill.length > 0)
@@ -150,7 +157,7 @@ export async function generateInterviewAssessment(
     {
       role: "system",
       content:
-        "Generate exactly 10 interview questions based only on the selected skills. Do not introduce other skills. Return strict JSON with one key: questions (string[]). Questions should be clear and non-redundant.",
+        `Generate exactly ${questionCount} interview questions based only on the selected skills. Do not introduce other skills. Return strict JSON with one key: questions (string[]). Questions should be clear and non-redundant.`,
     },
     {
       role: "user",
@@ -158,12 +165,18 @@ export async function generateInterviewAssessment(
     },
   ]);
 
-  const questions = ensureTenQuestions(coerceStringArray(parsed.questions), normalizedSkills);
+  const questions = ensureQuestionCount(coerceStringArray(parsed.questions), normalizedSkills, questionCount);
   const evaluationCriteria = buildEvaluationCriteria(questions, normalizedSkills);
+  const validation = buildInterviewAssessmentValidation(
+    questions,
+    normalizedSkills,
+    questionCount
+  );
 
   return {
     selectedSkills: normalizedSkills,
     questions,
     evaluationCriteria,
+    validation,
   };
 }

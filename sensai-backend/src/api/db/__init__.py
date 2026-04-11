@@ -32,6 +32,8 @@ from api.config import (
     integrations_table_name,
     assignment_table_name,
     bq_sync_table_name,
+    interview_assessments_table_name,
+    interview_assessment_history_table_name,
 )
 from api.db.migration import run_migrations
 
@@ -376,6 +378,54 @@ async def create_integrations_table(cursor):
     )
 
 
+async def create_interview_assessments_table(cursor):
+    await cursor.execute(
+        f"""CREATE TABLE IF NOT EXISTS {interview_assessments_table_name} (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                job_description TEXT NOT NULL,
+                selected_skills TEXT NOT NULL,
+                questions TEXT NOT NULL,
+                evaluation_criteria TEXT NOT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                deleted_at DATETIME,
+                FOREIGN KEY (user_id) REFERENCES {users_table_name}(id) ON DELETE CASCADE
+            )"""
+    )
+
+    await cursor.execute(
+        f"""CREATE INDEX IF NOT EXISTS idx_interview_assessment_user_id ON {interview_assessments_table_name} (user_id)"""
+    )
+
+    await cursor.execute(
+        f"""CREATE INDEX IF NOT EXISTS idx_interview_assessment_created_at ON {interview_assessments_table_name} (created_at)"""
+    )
+
+
+async def create_interview_assessment_history_table(cursor):
+    await cursor.execute(
+        f"""CREATE TABLE IF NOT EXISTS {interview_assessment_history_table_name} (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                job_description TEXT NOT NULL,
+                questions TEXT NOT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                deleted_at DATETIME,
+                FOREIGN KEY (user_id) REFERENCES {users_table_name}(id) ON DELETE CASCADE
+            )"""
+    )
+
+    await cursor.execute(
+        f"""CREATE INDEX IF NOT EXISTS idx_interview_assessment_history_user_id ON {interview_assessment_history_table_name} (user_id)"""
+    )
+
+    await cursor.execute(
+        f"""CREATE INDEX IF NOT EXISTS idx_interview_assessment_history_created_at ON {interview_assessment_history_table_name} (created_at)"""
+    )
+
+
 async def create_tasks_table(cursor):
     await cursor.execute(
         f"""CREATE TABLE IF NOT EXISTS {tasks_table_name} (
@@ -707,6 +757,10 @@ async def init_db():
             await create_integrations_table(cursor)
 
             await create_assignment_table(cursor)
+
+            await create_interview_assessment_history_table(cursor)
+
+            await create_interview_assessments_table(cursor)
 
             await create_bq_sync_table(cursor)
 

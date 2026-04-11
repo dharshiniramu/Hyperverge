@@ -26,6 +26,7 @@ from api.routes import (
     ai,
     scorecard,
     integration,
+    interview_assessment,
 )
 
 # from api.routes.ai import (
@@ -134,6 +135,11 @@ app.include_router(code.router, prefix="/code", tags=["code"])
 app.include_router(hva.router, prefix="/hva", tags=["hva"])
 app.include_router(websocket_router, prefix="/ws", tags=["websockets"])
 app.include_router(integration.router, prefix="/integrations", tags=["integrations"])
+app.include_router(
+    interview_assessment.router,
+    prefix="/interview-assessments",
+    tags=["interview-assessments"],
+)
 
 
 @app.exception_handler(Exception)
