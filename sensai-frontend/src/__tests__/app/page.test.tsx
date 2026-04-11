@@ -20,11 +20,12 @@ jest.mock('@/lib/api', () => ({
 }));
 
 jest.mock('@/components/layout/header', () => ({
-    Header: function MockHeader({ showCreateCourseButton, showTryDemoButton }: any) {
+    Header: function MockHeader({ showCreateCourseButton, showTryDemoButton, showInterviewAssessmentButton }: any) {
         return (
             <header data-testid="header">
                 <div data-testid="show-create-course-button">{showCreateCourseButton.toString()}</div>
                 <div data-testid="show-try-demo-button">{showTryDemoButton.toString()}</div>
+                <div data-testid="show-interview-assessment-button">{showInterviewAssessmentButton.toString()}</div>
             </header>
         );
     }
@@ -105,78 +106,6 @@ describe('Home Page', () => {
             expect(screen.getByText('What if your next big idea became a course?')).toBeInTheDocument();
             expect(screen.getByText('It might be easier than you think')).toBeInTheDocument();
             expect(screen.getByRole('button', { name: 'Create course' })).toBeInTheDocument();
-            expect(screen.getByRole('button', { name: 'Interview assessment' })).toBeInTheDocument();
-        });
-
-        it('should show job description input when interview assessment is clicked', () => {
-            render(<Home />);
-
-            fireEvent.click(screen.getByRole('button', { name: 'Interview assessment' }));
-
-            expect(screen.getByLabelText('Job description')).toBeInTheDocument();
-            expect(screen.getByRole('button', { name: 'Generate 10 questions' })).toBeInTheDocument();
-        });
-
-        it('should generate interview questions from job description', async () => {
-            (global.fetch as jest.Mock).mockImplementation((_url: string, options: RequestInit) => {
-                const body = JSON.parse(String(options.body));
-
-                if (body.action === 'extract-skills') {
-                    return Promise.resolve({
-                        ok: true,
-                        json: jest.fn().mockResolvedValue({
-                            skills: ['Python', 'System Design'],
-                        }),
-                    });
-                }
-
-                return Promise.resolve({
-                    ok: true,
-                    json: jest.fn().mockResolvedValue({
-                        selectedSkills: ['Python', 'System Design'],
-                        questions: [
-                            'How do you design scalable REST APIs?',
-                            'How would you optimize Python service performance?',
-                            'What are key trade-offs in distributed systems?',
-                            'How do you approach database indexing strategy?',
-                            'How do you handle retries and idempotency?',
-                            'How would you monitor production incidents?',
-                            'How do you design resilient async workflows?',
-                            'How do you secure API endpoints?',
-                            'How do you write testable backend code?',
-                            'How do you lead technical design discussions?',
-                        ],
-                        evaluationCriteria: [
-                            { name: 'Python', percentage: 50 },
-                            { name: 'System Design', percentage: 50 },
-                        ],
-                    }),
-                });
-            });
-
-            render(<Home />);
-
-            fireEvent.click(screen.getByRole('button', { name: 'Interview assessment' }));
-            fireEvent.change(screen.getByLabelText('Job description'), {
-                target: { value: 'Need Python engineer with strong system design and API experience' }
-            });
-            fireEvent.click(screen.getByRole('button', { name: 'Extract skills' }));
-            fireEvent.click(screen.getByRole('button', { name: 'Generate 10 questions' }));
-
-            await waitFor(() => {
-                expect(global.fetch).toHaveBeenCalledWith('/api/interview-assessment', expect.objectContaining({
-                    method: 'POST'
-                }));
-            });
-
-            expect(await screen.findByText('Selected skills')).toBeInTheDocument();
-            expect(screen.getByText('Python')).toBeInTheDocument();
-            expect(screen.getByText('System Design')).toBeInTheDocument();
-            expect(screen.getByText('How do you design scalable REST APIs?')).toBeInTheDocument();
-            expect(screen.getByText('Evaluation criteria')).toBeInTheDocument();
-            expect(screen.getByText('Name')).toBeInTheDocument();
-            expect(screen.getByText('Percentage')).toBeInTheDocument();
-            expect(screen.getByText('50%')).toBeInTheDocument();
         });
 
         it('should navigate to school creation when create course is clicked and no school exists', () => {
@@ -662,6 +591,7 @@ describe('Home Page', () => {
             render(<Home />);
 
             expect(screen.getByTestId('show-try-demo-button')).toHaveTextContent('true');
+            expect(screen.getByTestId('show-interview-assessment-button')).toHaveTextContent('true');
         });
 
         it('should not show try demo button when user has learning courses', () => {
@@ -691,6 +621,7 @@ describe('Home Page', () => {
             render(<Home />);
 
             expect(screen.getByTestId('show-try-demo-button')).toHaveTextContent('false');
+            expect(screen.getByTestId('show-interview-assessment-button')).toHaveTextContent('false');
         });
     });
 

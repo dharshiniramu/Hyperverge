@@ -1,6 +1,7 @@
 import type {
   ExtractedSkillsResponse,
   InterviewAssessmentErrorResponse,
+  InterviewAssessmentHistoryItem,
   InterviewAssessmentResult,
   NotionAssessmentResult,
 } from "@/features/interview-assessment/types";
@@ -48,7 +49,8 @@ export async function extractSkillsFromJobDescription(jobDescription: string): P
 
 export async function generateInterviewAssessment(
   jobDescription: string,
-  selectedSkills: string[]
+  selectedSkills: string[],
+  questionCount = 10
 ): Promise<InterviewAssessmentResult> {
   const trimmedDescription = jobDescription.trim();
   const normalizedSkills = selectedSkills.map((skill) => skill.trim()).filter((skill) => skill.length > 0);
@@ -61,6 +63,8 @@ export async function generateInterviewAssessment(
     throw new Error("Please select at least one skill.");
   }
 
+  const normalizedQuestionCount = Number.isInteger(questionCount) && questionCount > 0 ? questionCount : 10;
+
   const response = await fetch(ENDPOINT, {
     method: "POST",
     headers: {
@@ -70,6 +74,7 @@ export async function generateInterviewAssessment(
       action: "generate-assessment",
       jobDescription: trimmedDescription,
       selectedSkills: normalizedSkills,
+      questionCount: normalizedQuestionCount,
     }),
   });
 
@@ -88,9 +93,15 @@ export async function generateInterviewAssessment(
     evaluationCriteria: Array.isArray((data as InterviewAssessmentResult).evaluationCriteria)
       ? (data as InterviewAssessmentResult).evaluationCriteria
       : [],
+    validation:
+      (data as InterviewAssessmentResult).validation &&
+      typeof (data as InterviewAssessmentResult).validation === "object"
+        ? (data as InterviewAssessmentResult).validation
+        : undefined,
   };
 }
 
+<<<<<<< HEAD
 /**
  * Calls the backend Notion assessment pipeline.
  * POST ${NEXT_PUBLIC_BACKEND_URL}/assessment/generate
@@ -121,4 +132,46 @@ export async function generateNotionAssessment(pageId: string): Promise<NotionAs
   }
 
   return data as NotionAssessmentResult;
+=======
+export async function acceptInterviewAssessment(
+  jobDescription: string,
+  assessment: InterviewAssessmentResult
+): Promise<InterviewAssessmentHistoryItem> {
+  const response = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      action: "accept-assessment",
+      jobDescription,
+      selectedSkills: assessment.selectedSkills,
+      questions: assessment.questions,
+      evaluationCriteria: assessment.evaluationCriteria,
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(parseErrorMessage(data));
+  }
+
+  return data as InterviewAssessmentHistoryItem;
+}
+
+export async function fetchInterviewAssessmentHistory(): Promise<InterviewAssessmentHistoryItem[]> {
+  const response = await fetch(ENDPOINT, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(parseErrorMessage(data));
+  }
+
+  return Array.isArray(data) ? (data as InterviewAssessmentHistoryItem[]) : [];
+>>>>>>> ba84a2620104c1f8c8484f56e3ada90cf8d9dd60
 }

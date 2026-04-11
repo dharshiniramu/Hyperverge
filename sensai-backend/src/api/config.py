@@ -60,6 +60,8 @@ code_drafts_table_name = "code_drafts"
 integrations_table_name = "integrations"
 bq_sync_table_name = "bq_sync"
 assignment_table_name = "assignment"
+interview_assessments_table_name = "interview_assessments"
+interview_assessment_history_table_name = "interview_assessment_history"
 
 UPLOAD_FOLDER_NAME = "uploads"
 

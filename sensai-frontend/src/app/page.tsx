@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useCourses, useSchools } from "@/lib/api";
 import CourseCard from "@/components/CourseCard";
 import CreateCourseDialog from "@/components/CreateCourseDialog";
-import InterviewAssessmentPanel from "@/features/interview-assessment/components/InterviewAssessmentPanel";
 
 export default function Home() {
   const router = useRouter();
@@ -154,14 +153,11 @@ export default function Home() {
         <Header
           showCreateCourseButton={hasAnyCourses || (hasSchool ?? false)}
           showTryDemoButton={!hasLearningCourses}
+          showInterviewAssessmentButton={!hasLearningCourses}
         />
 
         {/* Main content */}
         <main className="max-w-6xl mx-auto pt-6 px-8 pb-12">
-          <div className="mb-8">
-            <InterviewAssessmentPanel />
-          </div>
-
           {/* Loading state */}
           {isLoading && (
             <div className="flex justify-center items-center py-12">

@@ -15,12 +15,14 @@ import { useThemePreference } from "@/lib/hooks/useThemePreference";
 interface HeaderProps {
     showCreateCourseButton?: boolean;
     showTryDemoButton?: boolean;
+    showInterviewAssessmentButton?: boolean;
     centerSlot?: React.ReactNode;
 }
 
 export function Header({
     showCreateCourseButton = true,
     showTryDemoButton = false,
+    showInterviewAssessmentButton = false,
     centerSlot,
 }: HeaderProps) {
     const router = useRouter();
@@ -30,8 +32,11 @@ export function Header({
     const [isCreateCourseDialogOpen, setIsCreateCourseDialogOpen] = useState(false);
     const [isSchoolPickerOpen, setIsSchoolPickerOpen] = useState(false);
     const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+    const [interviewMenuOpen, setInterviewMenuOpen] = useState(false);
+    const [mobileInterviewMenuOpen, setMobileInterviewMenuOpen] = useState(false);
     const profileMenuRef = useRef<HTMLDivElement>(null);
     const mobileActionsRef = useRef<HTMLDivElement>(null);
+    const interviewMenuRef = useRef<HTMLDivElement>(null);
     const { schools, isLoading } = useSchools();
 
     // Check if user has a school they own (role admin)
@@ -50,6 +55,10 @@ export function Header({
             }
             if (mobileActionsRef.current && !mobileActionsRef.current.contains(event.target as Node)) {
                 setMobileActionsOpen(false);
+                setMobileInterviewMenuOpen(false);
+            }
+            if (interviewMenuRef.current && !interviewMenuRef.current.contains(event.target as Node)) {
+                setInterviewMenuOpen(false);
             }
         }
 
@@ -57,7 +66,7 @@ export function Header({
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
-    }, [profileMenuRef, mobileActionsRef]);
+    }, [profileMenuRef, mobileActionsRef, interviewMenuRef]);
 
     // Handle logout
     const handleLogout = () => {
@@ -72,7 +81,11 @@ export function Header({
 
     // Toggle mobile actions menu
     const toggleMobileActions = () => {
-        setMobileActionsOpen(!mobileActionsOpen);
+        const next = !mobileActionsOpen;
+        setMobileActionsOpen(next);
+        if (!next) {
+            setMobileInterviewMenuOpen(false);
+        }
     };
 
     // Handle button click based on school ownership
@@ -129,6 +142,21 @@ export function Header({
     const handleTryDemoClick = () => {
         window.open("https://sensai.hyperverge.org/school/first-principles/join?cohortId=89", "_blank");
         setMobileActionsOpen(false);
+        setMobileInterviewMenuOpen(false);
+    };
+
+    const handleInterviewAssessmentCreateNewClick = () => {
+        router.push("/interview-assessment");
+        setMobileActionsOpen(false);
+        setInterviewMenuOpen(false);
+        setMobileInterviewMenuOpen(false);
+    };
+
+    const handleInterviewAssessmentHistoryClick = () => {
+        router.push("/interview-assessment/history");
+        setMobileActionsOpen(false);
+        setInterviewMenuOpen(false);
+        setMobileInterviewMenuOpen(false);
     };
 
     // Get user initials for avatar
@@ -193,6 +221,33 @@ export function Header({
                             >
                                 Try a demo
                             </button>
+                        )}
+                        {showInterviewAssessmentButton && (
+                            <div className="hidden md:block relative" ref={interviewMenuRef}>
+                                <button
+                                    onClick={() => setInterviewMenuOpen((prev) => !prev)}
+                                    className="px-6 py-3 text-sm font-medium rounded-full cursor-pointer border border-black/20 dark:border-white/30 text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/10 inline-flex items-center gap-2"
+                                >
+                                    Interview assessment
+                                    <ChevronDown className="h-4 w-4" />
+                                </button>
+                                {interviewMenuOpen && (
+                                    <div className="absolute right-0 mt-2 w-44 rounded-xl shadow-lg z-20 bg-white dark:bg-[#111111] border border-gray-200 dark:border-gray-800 py-1">
+                                        <button
+                                            onClick={handleInterviewAssessmentHistoryClick}
+                                            className="w-full text-left px-4 py-2 text-sm text-[#374151] dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer"
+                                        >
+                                            History
+                                        </button>
+                                        <button
+                                            onClick={handleInterviewAssessmentCreateNewClick}
+                                            className="w-full text-left px-4 py-2 text-sm text-[#374151] dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer"
+                                        >
+                                            Create new
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         )}
                         {showCreateCourseButton && (
                             <button
@@ -347,6 +402,39 @@ export function Header({
                                                 <path d="m5.6 5.6 1.4 1.4"></path>
                                             </svg>
                                         </button>
+                                    </div>
+                                )}
+
+                                {showInterviewAssessmentButton && (
+                                    <div className="flex flex-col items-end gap-2">
+                                        <div className="flex items-center gap-3">
+                                            <span className="bg-black text-white py-2 px-4 rounded-full text-sm shadow-md">
+                                                Interview assessment
+                                            </span>
+                                            <button
+                                                onClick={() => setMobileInterviewMenuOpen((prev) => !prev)}
+                                                className="w-14 h-14 rounded-full bg-white text-black flex items-center justify-center shadow-md cursor-pointer"
+                                                aria-label="Interview assessment"
+                                            >
+                                                <ChevronDown className="h-6 w-6" />
+                                            </button>
+                                        </div>
+                                        {mobileInterviewMenuOpen && (
+                                            <div className="rounded-xl bg-white text-black shadow-md border border-gray-200 min-w-36 py-1">
+                                                <button
+                                                    onClick={handleInterviewAssessmentHistoryClick}
+                                                    className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 cursor-pointer"
+                                                >
+                                                    History
+                                                </button>
+                                                <button
+                                                    onClick={handleInterviewAssessmentCreateNewClick}
+                                                    className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 cursor-pointer"
+                                                >
+                                                    Create new
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
                                 )}
 

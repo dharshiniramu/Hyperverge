@@ -742,6 +742,25 @@ class S3FetchPresignedUrlResponse(BaseModel):
     url: str
 
 
+class InterviewAssessmentQuestionTag(BaseModel):
+    question: str
+    skills: List[str]
+
+
+class CreateInterviewAssessmentRequest(BaseModel):
+    user_id: int
+    job_description: str
+    questions: List[InterviewAssessmentQuestionTag]
+
+
+class InterviewAssessment(BaseModel):
+    id: int
+    user_id: int
+    job_description: str
+    questions: List[InterviewAssessmentQuestionTag]
+    created_at: datetime
+
+
 class SwapMilestoneOrderingRequest(BaseModel):
     milestone_1_id: int
     milestone_2_id: int
