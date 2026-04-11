@@ -25,15 +25,14 @@ class AssessmentResponse(BaseModel):
     short_answers: list[ShortAnswer]
 
 class AssessmentPipeline:
-    def __init__(self):
-        self.notion_service = NotionService()
+    def __init__(self, notion_token: str = None):
+        self.notion_service = NotionService(access_token=notion_token)
 
-    async def run(self, page_id: str) -> dict:
+    async def extract_context(self, page_id: str) -> str:
         """
-        Orchestrates fetching Notion content, processing media natively and dynamically,
-        and firing Direct Context Injection into LLM for assessment content extraction.
+        Extracts textual and transcribed media content straight from a Notion page.
         """
-        logger.info(f"Initiating AssessmentPipeline for Notion page_id: {page_id}")
+        logger.info(f"Extracting context for Notion page_id: {page_id}")
         
         # 1. Fetch blocks from notion
         blocks = await self.notion_service.get_page_blocks(page_id)
@@ -75,6 +74,17 @@ class AssessmentPipeline:
         # 7. Apply Chunking safeguards strictly (Ensure LLM payload buffer)
         chunks = ChunkingService.chunk_text(cleaned_text, max_chars=1200)
         final_context = "\n".join(chunks)
+        
+        return final_context
+
+    async def run(self, page_id: str) -> dict:
+        """
+        Orchestrates fetching Notion content, processing media natively and dynamically,
+        and firing Direct Context Injection into LLM for assessment content extraction.
+        """
+        logger.info(f"Initiating AssessmentPipeline for Notion page_id: {page_id}")
+        
+        final_context = await self.extract_context(page_id)
 
         # 8. Trigger DCI (Direct Context Injection) utilizing unified standard LLM wrapper
         logger.info("Content prepared. Interfacing precisely with integrated AsyncOpenAI reasoning mapping.")

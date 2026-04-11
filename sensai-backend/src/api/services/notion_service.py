@@ -2,14 +2,14 @@ import os
 from notion_client import AsyncClient
 from fastapi import HTTPException
 from api.utils.logging import logger
+from api.settings import settings
 
 class NotionService:
-    def __init__(self):
-        # We assume the API key is injected via environment variables
-        self.api_key = os.environ.get("NOTION_API_KEY")
-        self.client = None
-        if self.api_key:
-            self.client = AsyncClient(auth=self.api_key)
+    def __init__(self, access_token: str = None):
+        self.api_key = access_token or settings.notion_api_key or os.environ.get("NOTION_API_KEY")
+        if not self.api_key:
+            logger.warning("NOTION_API_KEY is not configured.")
+        self.client = AsyncClient(auth=self.api_key) if self.api_key else None
 
     async def get_page_blocks(self, page_id: str) -> list:
         """

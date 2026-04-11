@@ -19,6 +19,8 @@ class AssignmentGenerationRequest(BaseModel):
     question_types: List[QuestionType]
     total_questions: int
     context: Optional[str] = None
+    page_id: Optional[str] = None
+    notion_token: Optional[str] = None
 
 
 class Question(BaseModel):

@@ -4,6 +4,8 @@ import { Fragment, useState } from "react";
 import { Dialog, Transition } from "@headlessui/react";
 import { X, Plus, Trash2, Sparkles } from "lucide-react";
 import { convertToBlocks } from "@/utils/assignmentBlockBuilder";
+import NotionIntegration from "./NotionIntegration";
+import { useIntegration } from "@/context/IntegrationContext";
 
 interface Skill {
   name: string;
@@ -36,6 +38,7 @@ export default function AIGenerationModal({
   onClose,
   onGenerate,
 }: AIGenerationModalProps) {
+  const { accessToken } = useIntegration();
   const [title, setTitle] = useState("");
   const [skills, setSkills] = useState<Skill[]>([{ name: "", question_count: 1 }]);
   const [difficulty, setDifficulty] = useState("medium");
@@ -45,6 +48,8 @@ export default function AIGenerationModal({
   ]);
   const [totalQuestions, setTotalQuestions] = useState(5);
   const [context, setContext] = useState("");
+  const [pageId, setPageId] = useState<string | null>(null);
+  const [pageTitle, setPageTitle] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,6 +63,8 @@ export default function AIGenerationModal({
     ]);
     setTotalQuestions(5);
     setContext("");
+    setPageId(null);
+    setPageTitle(null);
     setError(null);
   };
 
@@ -107,6 +114,8 @@ export default function AIGenerationModal({
             question_types: questionTypes,
             total_questions: totalQuestions,
             context: context.trim() || null,
+            page_id: pageId,
+            notion_token: accessToken,
           }),
         }
       );
@@ -311,6 +320,20 @@ export default function AIGenerationModal({
                       rows={3}
                       className="w-full px-3 py-2 bg-[#0D0D0D] text-white rounded-lg text-sm placeholder-gray-600 outline-none focus:ring-1 focus:ring-white/20 resize-none"
                     />
+                  </div>
+
+                  {/* Notion Reference (optional) */}
+                  <div className="space-y-1">
+                    <label className="text-xs text-gray-400 uppercase tracking-wide block mb-2">
+                      Notion Reference <span className="normal-case text-gray-600">(optional)</span>
+                    </label>
+                    <div className="border border-gray-800 rounded-lg overflow-hidden bg-black/20">
+                      <NotionIntegration
+                        onPageSelect={async (id, title) => { setPageId(id); setPageTitle(title); }}
+                        onPageRemove={() => { setPageId(null); setPageTitle(null); }}
+                        isEditMode={true}
+                      />
+                    </div>
                   </div>
 
                   {error && (

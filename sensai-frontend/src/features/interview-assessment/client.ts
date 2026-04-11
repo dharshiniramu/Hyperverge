@@ -2,6 +2,7 @@ import type {
   ExtractedSkillsResponse,
   InterviewAssessmentErrorResponse,
   InterviewAssessmentResult,
+  NotionAssessmentResult,
 } from "@/features/interview-assessment/types";
 
 const ENDPOINT = "/api/interview-assessment";
@@ -88,4 +89,36 @@ export async function generateInterviewAssessment(
       ? (data as InterviewAssessmentResult).evaluationCriteria
       : [],
   };
+}
+
+/**
+ * Calls the backend Notion assessment pipeline.
+ * POST ${NEXT_PUBLIC_BACKEND_URL}/assessment/generate
+ * Body: { page_id: string }
+ */
+export async function generateNotionAssessment(pageId: string): Promise<NotionAssessmentResult> {
+  const trimmedPageId = pageId.trim();
+  if (!trimmedPageId) {
+    throw new Error("Please enter a Notion page ID.");
+  }
+
+  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+  if (!backendUrl) {
+    throw new Error("Backend URL is not configured.");
+  }
+
+  const response = await fetch(`${backendUrl}/assessment/generate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ page_id: trimmedPageId }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const detail = (data as any)?.detail || (data as any)?.error || "Assessment generation failed.";
+    throw new Error(detail);
+  }
+
+  return data as NotionAssessmentResult;
 }
